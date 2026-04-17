@@ -23,11 +23,11 @@ from telegram.ext import (
     ContextTypes,
     filters,
 )
-TOKEN = os.getenv("8716475589:AAFNyy6miPNHwwx86fLRruMQ8Zj1jSgJkZI")
 
+TOKEN = os.getenv("8716475589:AAGWigCKIObYPvJgOXkh3gZIiEnKTToCS2U")
+ADMIN_ID = int(os.getenv("8707889119", "0"))
 CHANNEL_USERNAME = "@SunnahNikoh"
 CHANNEL_LINK = "https://t.me/SunnahNikoh"
-ADMIN_ID = int(os.getenv("8707889119", "0"))
 DATA_FILE = "anketalar.json"
 
 
@@ -534,6 +534,11 @@ async def women_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     await update.message.reply_text(f"Ayollar anketasi soni: {len(women)}")
+
+print("TOKEN_BOR:", bool(TOKEN))
+print("TOKEN_BOSHI:", TOKEN[:10] if TOKEN else "YOQ")
+print("ADMIN_ID:", ADMIN_ID)
+
 
 
 app = ApplicationBuilder().token(TOKEN).build()
