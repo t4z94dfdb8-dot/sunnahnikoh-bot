@@ -24,8 +24,8 @@ from telegram.ext import (
     filters,
 )
 
-TOKEN = os.getenv("8716475589:AAGWigCKIObYPvJgOXkh3gZIiEnKTToCS2U")
-ADMIN_ID = int(os.getenv("8707889119", "0"))
+TOKEN = "8716475589:AAGWigCKIObYPvJgOXkh3gZIiEnKTToCS2U"
+ADMIN_ID = 8707889119
 CHANNEL_USERNAME = "@SunnahNikoh"
 CHANNEL_LINK = "https://t.me/SunnahNikoh"
 DATA_FILE = "anketalar.json"
