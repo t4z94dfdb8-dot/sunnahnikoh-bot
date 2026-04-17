@@ -6,6 +6,7 @@ import json
 import os
 from datetime import datetime
 
+
 from telegram import (
     Update,
     InlineKeyboardButton,
@@ -22,13 +23,13 @@ from telegram.ext import (
     ContextTypes,
     filters,
 )
+TOKEN = os.getenv("8716475589:AAFNyy6miPNHwwx86fLRruMQ8Zj1jSgJkZI")
 
-TOKEN = "8716475589:AAFNyy6miPNHwwx86fLRruMQ8Zj1jSgJkZI"
 CHANNEL_USERNAME = "@SunnahNikoh"
-
 CHANNEL_LINK = "https://t.me/SunnahNikoh"
-ADMIN_ID = 8707889119  # <-- bu yerga o'zingizning Telegram ID'ingizni yozing
+ADMIN_ID = int(os.getenv("8707889119", "0"))
 DATA_FILE = "anketalar.json"
+
 
 (
     GENDER,
@@ -69,6 +70,7 @@ def add_application(application_data):
     data = load_data()
     data.append(application_data)
     save_data(data)
+
 
 
 def format_application(data, short=False):
