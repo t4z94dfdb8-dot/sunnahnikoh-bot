@@ -1,11 +1,7 @@
 
-
-
-
 import json
 import os
 from datetime import datetime
-
 
 from telegram import (
     Update,
@@ -28,8 +24,8 @@ TOKEN = "8716475589:AAGWigCKIObYPvJgOXkh3gZIiEnKTToCS2U"
 ADMIN_ID = 8707889119
 CHANNEL_USERNAME = "@SunnahNikoh"
 CHANNEL_LINK = "https://t.me/SunnahNikoh"
+CARD_NUMBER = "8600 0000 0000 0000"
 DATA_FILE = "anketalar.json"
-
 
 (
     GENDER,
@@ -48,7 +44,8 @@ DATA_FILE = "anketalar.json"
     REQUIREMENTS,
     FILLED_BY,
     USERNAME,
-) = range(16)
+    WAITING_RECEIPT,
+) = range(17)
 
 
 def load_data():
@@ -72,9 +69,39 @@ def add_application(application_data):
     save_data(data)
 
 
+def update_application(user_id, updates: dict):
+    data = load_data()
+    for item in data:
+        if item.get("telegram_user_id") == user_id:
+            item.update(updates)
+            save_data(data)
+            return item
+    return None
+
+
+def get_application(user_id):
+    data = load_data()
+    for item in data:
+        if item.get("telegram_user_id") == user_id:
+            return item
+    return None
+
 
 def format_application(data, short=False):
-    text = (
+    if short:
+        return (
+            f"Status: {data.get('status', '-')}\n"
+            f"Jins: {data.get('gender', '-')}\n"
+            f"Yosh: {data.get('age', '-')}\n"
+            f"Shahar: {data.get('city', '-')}\n"
+            f"Oilaviy holati: {data.get('marital_status', '-')}\n"
+            f"Username: {data.get('username', '-')}\n"
+            f"To‘lov: {data.get('payment_status', '-')}\n"
+            f"Sana: {data.get('created_at', '-')}"
+        )
+
+    return (
+        f"Status: {data.get('status', '-')}\n"
         f"Jins: {data.get('gender', '-')}\n"
         f"Yosh: {data.get('age', '-')}\n"
         f"Bo‘y: {data.get('height', '-')} sm\n"
@@ -91,20 +118,10 @@ def format_application(data, short=False):
         f"Talablar: {data.get('requirements', '-')}\n"
         f"Anketani kim to‘ldirdi: {data.get('filled_by', '-')}\n"
         f"Username: {data.get('username', '-')}\n"
+        f"To‘lov talab qilinadimi: {'Ha' if data.get('payment_required') else 'Yo‘q'}\n"
+        f"To‘lov holati: {data.get('payment_status', '-')}\n"
         f"Sana: {data.get('created_at', '-')}"
     )
-
-    if short:
-        text = (
-            f"Jins: {data.get('gender', '-')}\n"
-            f"Yosh: {data.get('age', '-')}\n"
-            f"Shahar: {data.get('city', '-')}\n"
-            f"Oilaviy holati: {data.get('marital_status', '-')}\n"
-            f"Username: {data.get('username', '-')}\n"
-            f"Sana: {data.get('created_at', '-')}"
-        )
-
-    return text
 
 
 async def check_subscription(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -134,11 +151,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return ConversationHandler.END
 
     keyboard = [["👨 Erkak", "👩 Ayol"]]
-    reply_markup = ReplyKeyboardMarkup(
-        keyboard,
-        resize_keyboard=True,
-        one_time_keyboard=True
-    )
+    reply_markup = ReplyKeyboardMarkup(keyboard, resize_keyboard=True, one_time_keyboard=True)
 
     await update.message.reply_text(
         "Assalomu alaykum.\n\n"
@@ -153,18 +166,14 @@ async def check_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await query.answer()
 
     is_subscribed = await check_subscription(update, context)
-
     if is_subscribed:
-        await query.message.reply_text(
-            "Kanalga qo‘shildingiz! Endi /start bosing va davom eting ✅"
-        )
+        await query.message.reply_text("Kanalga qo‘shildingiz! Endi /start bosing va davom eting ✅")
     else:
         await query.message.reply_text("Iltimos, avval kanalga qo‘shiling ❗")
 
 
 async def get_gender(update: Update, context: ContextTypes.DEFAULT_TYPE):
     gender = update.message.text.strip()
-
     if gender not in ["👨 Erkak", "👩 Ayol"]:
         await update.message.reply_text("Iltimos, tugmalardan birini tanlang.")
         return GENDER
@@ -186,7 +195,6 @@ async def get_gender(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def get_age(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.strip()
-
     if not text.isdigit():
         await update.message.reply_text("Iltimos, yoshingizni raqamda kiriting. Masalan: 23")
         return AGE
@@ -198,7 +206,6 @@ async def get_age(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def get_height(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.strip()
-
     if not text.isdigit():
         await update.message.reply_text("Iltimos, bo‘yingizni raqamda kiriting. Masalan: 175")
         return HEIGHT
@@ -210,7 +217,6 @@ async def get_height(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def get_weight(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.strip()
-
     if not text.isdigit():
         await update.message.reply_text("Iltimos, vazningizni raqamda kiriting. Masalan: 68")
         return WEIGHT
@@ -222,7 +228,6 @@ async def get_weight(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def get_nationality(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["nationality"] = update.message.text.strip()
-
     gender = context.user_data.get("gender")
 
     if gender == "👨 Erkak":
@@ -230,16 +235,8 @@ async def get_nationality(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         keyboard = [["Turmushga chiqmagan", "Ajrashgan"], ["Beva"]]
 
-    reply_markup = ReplyKeyboardMarkup(
-        keyboard,
-        resize_keyboard=True,
-        one_time_keyboard=True
-    )
-
-    await update.message.reply_text(
-        "Oilaviy holatingizni tanlang:",
-        reply_markup=reply_markup
-    )
+    reply_markup = ReplyKeyboardMarkup(keyboard, resize_keyboard=True, one_time_keyboard=True)
+    await update.message.reply_text("Oilaviy holatingizni tanlang:", reply_markup=reply_markup)
     return MARITAL_STATUS
 
 
@@ -268,7 +265,6 @@ async def get_marital_status(update: Update, context: ContextTypes.DEFAULT_TYPE)
         return CHILDREN
 
     context.user_data["children"] = "Yo‘q"
-
     await update.message.reply_text(
         "Qayerdansiz? (Shahar yoki viloyat)",
         reply_markup=ReplyKeyboardRemove()
@@ -278,7 +274,6 @@ async def get_marital_status(update: Update, context: ContextTypes.DEFAULT_TYPE)
 
 async def get_children(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.strip()
-
     if not text.isdigit():
         await update.message.reply_text("Iltimos, farzandlar sonini raqamda kiriting. Masalan: 2")
         return CHILDREN
@@ -296,11 +291,7 @@ async def get_city(update: Update, context: ContextTypes.DEFAULT_TYPE):
         ["Faqat namoz o‘qiyman", "Faqat Qur’on o‘qiyman"],
         ["Yo‘q"]
     ]
-    reply_markup = ReplyKeyboardMarkup(
-        keyboard,
-        resize_keyboard=True,
-        one_time_keyboard=True
-    )
+    reply_markup = ReplyKeyboardMarkup(keyboard, resize_keyboard=True, one_time_keyboard=True)
 
     await update.message.reply_text(
         "Namoz o‘qiysizmi va Qur’on tilovat qilasizmi?",
@@ -325,16 +316,9 @@ async def get_prayer_quran(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["prayer_quran"] = text
 
     keyboard = [["Ha", "Yo‘q"], ["Biroz bilaman"]]
-    reply_markup = ReplyKeyboardMarkup(
-        keyboard,
-        resize_keyboard=True,
-        one_time_keyboard=True
-    )
+    reply_markup = ReplyKeyboardMarkup(keyboard, resize_keyboard=True, one_time_keyboard=True)
 
-    await update.message.reply_text(
-        "Arab tilini bilasizmi?",
-        reply_markup=reply_markup
-    )
+    await update.message.reply_text("Arab tilini bilasizmi?", reply_markup=reply_markup)
     return ARABIC
 
 
@@ -357,7 +341,6 @@ async def get_arabic(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def get_lang_count(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.strip()
-
     if not text.isdigit():
         await update.message.reply_text("Iltimos, nechta til bilishingizni raqamda kiriting. Masalan: 2")
         return LANG_COUNT
@@ -376,7 +359,6 @@ async def get_lang_count(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def get_age_range(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.strip()
-
     if "-" not in text:
         await update.message.reply_text("Iltimos, yosh chegarasini shunday yozing: 18-25")
         return AGE_RANGE
@@ -400,8 +382,8 @@ async def get_age_range(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def get_about(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["about"] = update.message.text.strip()
-
     gender = context.user_data.get("gender")
+
     if gender == "👨 Erkak":
         text = "Kelin uchun talablaringizni yozing:"
     else:
@@ -415,11 +397,7 @@ async def get_requirements(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["requirements"] = update.message.text.strip()
 
     keyboard = [["O‘zi", "Valiysi"], ["Boshqa yaqin inson"]]
-    reply_markup = ReplyKeyboardMarkup(
-        keyboard,
-        resize_keyboard=True,
-        one_time_keyboard=True
-    )
+    reply_markup = ReplyKeyboardMarkup(keyboard, resize_keyboard=True, one_time_keyboard=True)
 
     await update.message.reply_text(
         "Anketani kim to‘ldirmoqda?",
@@ -456,37 +434,173 @@ async def get_username(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["username"] = username
 
     data = context.user_data.copy()
-    data["telegram_user_id"] = update.effective_user.id
+    gender = data.get("gender")
+    user_id = update.effective_user.id
+
+    payment_required = gender == "👨 Erkak"
+    payment_status = "unpaid" if payment_required else "free"
+    status = "pending_payment" if payment_required else "pending_free_review"
+
+    data["telegram_user_id"] = user_id
     data["telegram_full_name"] = update.effective_user.full_name
     data["created_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    data["status"] = status
+    data["payment_required"] = payment_required
+    data["payment_status"] = payment_status
+    data["receipt_sent"] = False
 
     add_application(data)
 
-    await update.message.reply_text(
-        "Anketangiz qabul qilindi ✅\n\n"
-        "Tez orada ko‘rib chiqiladi."
+    if gender == "👨 Erkak":
+        keyboard = [[InlineKeyboardButton("📢 E’lon joylashtirish", callback_data="post_ad")]]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+
+        await update.message.reply_text(
+            "Anketangiz qabul qilindi ✅\n\n"
+            "E’lonni kanalga joylashtirish uchun quyidagi tugmani bosing.",
+            reply_markup=reply_markup
+        )
+    else:
+        await update.message.reply_text(
+            "Anketangiz qabul qilindi ✅\n\n"
+            "Siz uchun e’lon joylashtirish bepul.\n"
+            "Admin tasdiqlashidan so‘ng e’loningiz kanalga joylashtiriladi."
+        )
+
+        await context.bot.send_message(
+            chat_id=ADMIN_ID,
+            text="Yangi bepul ayol anketa 📩\n\n" + format_application(data)
+        )
+
+    return ConversationHandler.END
+
+
+async def post_ad_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+
+    user_id = query.from_user.id
+    app_data = get_application(user_id)
+
+    if not app_data:
+        await query.message.reply_text("Anketa topilmadi.")
+        return
+
+    if app_data.get("gender") != "👨 Erkak":
+        await query.message.reply_text("Bu bo‘lim faqat erkaklar uchun.")
+        return
+
+    await query.message.reply_text(
+        "E’lon joylashtirish — 80,000 UZS.\n\n"
+        "E’loningiz kanalga 3 marta qo‘yiladi.\n\n"
+        f"To‘lov uchun karta:\n{CARD_NUMBER}\n\n"
+        "To‘lovni amalga oshirib, chekni rasm ko‘rinishida yuboring va admin tasdiqlashini kuting."
     )
 
-    await context.bot.send_message(
+    return WAITING_RECEIPT
+
+
+async def handle_receipt_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    app_data = get_application(user_id)
+
+    if not app_data:
+        await update.message.reply_text("Avval anketani to‘ldiring.")
+        return ConversationHandler.END
+
+    if app_data.get("gender") != "👨 Erkak":
+        await update.message.reply_text("Siz uchun bu bo‘lim kerak emas.")
+        return ConversationHandler.END
+
+    photo = update.message.photo[-1]
+    caption = "To‘lov cheki qabul qilindi ✅\nAdmin tasdiqlashini kuting."
+
+    update_application(
+        user_id,
+        {
+            "receipt_sent": True,
+            "payment_status": "waiting_approval",
+            "status": "receipt_sent",
+            "receipt_file_id": photo.file_id,
+        }
+    )
+
+    updated_app = get_application(user_id)
+
+    keyboard = [[
+        InlineKeyboardButton("✅ To‘lovni tasdiqlash", callback_data=f"approve_payment|{user_id}"),
+        InlineKeyboardButton("❌ To‘lovni rad etish", callback_data=f"reject_payment|{user_id}")
+    ]]
+    reply_markup = InlineKeyboardMarkup(keyboard)
+
+    await update.message.reply_text(caption)
+
+    await context.bot.send_photo(
         chat_id=ADMIN_ID,
-        text="Yangi anketa 📩\n\n" + format_application(data)
+        photo=photo.file_id,
+        caption="Yangi to‘lov cheki 📸\n\n" + format_application(updated_app, short=True),
+        reply_markup=reply_markup
     )
 
     return ConversationHandler.END
 
 
-async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(
-        "Jarayon bekor qilindi.",
-        reply_markup=ReplyKeyboardRemove()
-    )
-    return ConversationHandler.END
+async def handle_receipt_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Iltimos, chekni rasm ko‘rinishida yuboring.")
+    return WAITING_RECEIPT
+
+
+async def admin_payment_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+
+    if query.from_user.id != ADMIN_ID:
+        await query.message.reply_text("Bu tugma faqat admin uchun.")
+        return
+
+    data = query.data.split("|")
+    action = data[0]
+    user_id = int(data[1])
+
+    app_data = get_application(user_id)
+    if not app_data:
+        await query.message.reply_text("Anketa topilmadi.")
+        return
+
+    if action == "approve_payment":
+        update_application(
+            user_id,
+            {
+                "payment_status": "approved",
+                "status": "approved",
+            }
+        )
+        await query.message.reply_text("To‘lov tasdiqlandi ✅")
+
+        await context.bot.send_message(
+            chat_id=user_id,
+            text="✅ Sizning 80,000 UZS to‘lovingiz tasdiqlandi! E’lon kanalga qo‘yildi."
+        )
+
+    elif action == "reject_payment":
+        update_application(
+            user_id,
+            {
+                "payment_status": "rejected",
+                "status": "payment_rejected",
+            }
+        )
+        await query.message.reply_text("To‘lov rad etildi ❌")
+
+        await context.bot.send_message(
+            chat_id=user_id,
+            text="❌ Siz yuborgan to‘lov cheki tasdiqlanmadi. Iltimos, to‘lovni tekshirib qayta yuboring."
+        )
 
 
 async def count_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id != ADMIN_ID:
         return
-
     data = load_data()
     await update.message.reply_text(f"Jami anketalar soni: {len(data)}")
 
@@ -496,49 +610,18 @@ async def anketalar_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     data = load_data()
-
     if not data:
         await update.message.reply_text("Hali anketalar yo‘q.")
         return
 
     last_items = data[-5:]
     for i, item in enumerate(reversed(last_items), start=1):
-        await update.message.reply_text(
-            f"Anketa #{i}\n\n{format_application(item, short=True)}"
-        )
+        await update.message.reply_text(f"Anketa #{i}\n\n{format_application(item, short=True)}")
 
 
-async def men_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if update.effective_user.id != ADMIN_ID:
-        return
-
-    data = load_data()
-    men = [x for x in data if x.get("gender") == "👨 Erkak"]
-
-    if not men:
-        await update.message.reply_text("Erkaklar anketasi topilmadi.")
-        return
-
-    await update.message.reply_text(f"Erkaklar anketasi soni: {len(men)}")
-
-
-async def women_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if update.effective_user.id != ADMIN_ID:
-        return
-
-    data = load_data()
-    women = [x for x in data if x.get("gender") == "👩 Ayol"]
-
-    if not women:
-        await update.message.reply_text("Ayollar anketasi topilmadi.")
-        return
-
-    await update.message.reply_text(f"Ayollar anketasi soni: {len(women)}")
-
-print("TOKEN_BOR:", bool(TOKEN))
-print("TOKEN_BOSHI:", TOKEN[:10] if TOKEN else "YOQ")
-print("ADMIN_ID:", ADMIN_ID)
-
+async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Jarayon bekor qilindi.", reply_markup=ReplyKeyboardRemove())
+    return ConversationHandler.END
 
 
 app = ApplicationBuilder().token(TOKEN).build()
@@ -562,16 +645,20 @@ conv_handler = ConversationHandler(
         REQUIREMENTS: [MessageHandler(filters.TEXT & ~filters.COMMAND, get_requirements)],
         FILLED_BY: [MessageHandler(filters.TEXT & ~filters.COMMAND, get_filled_by)],
         USERNAME: [MessageHandler(filters.TEXT & ~filters.COMMAND, get_username)],
+        WAITING_RECEIPT: [
+            MessageHandler(filters.PHOTO, handle_receipt_photo),
+            MessageHandler(filters.TEXT & ~filters.COMMAND, handle_receipt_text),
+        ],
     },
     fallbacks=[CommandHandler("cancel", cancel)],
 )
 
 app.add_handler(conv_handler)
 app.add_handler(CallbackQueryHandler(check_button, pattern="check_sub"))
+app.add_handler(CallbackQueryHandler(post_ad_callback, pattern="^post_ad$"))
+app.add_handler(CallbackQueryHandler(admin_payment_callback, pattern="^(approve_payment|reject_payment)\|"))
 
 app.add_handler(CommandHandler("count", count_cmd))
 app.add_handler(CommandHandler("anketalar", anketalar_cmd))
-app.add_handler(CommandHandler("erkaklar", men_cmd))
-app.add_handler(CommandHandler("ayollar", women_cmd))
 
 app.run_polling()
