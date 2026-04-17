@@ -623,6 +623,12 @@ async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Jarayon bekor qilindi.", reply_markup=ReplyKeyboardRemove())
     return ConversationHandler.END
 
+print("TOKEN_BOR:", bool(TOKEN))
+print("TOKEN_BOSHI:", TOKEN[:10] if TOKEN else "YOQ")
+print("ADMIN_ID:", ADMIN_ID)
+
+
+
 
 app = ApplicationBuilder().token(TOKEN).build()
 
