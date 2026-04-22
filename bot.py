@@ -30,7 +30,8 @@ ADMIN_ID = int(os.getenv("8707889119", "0")) or 8707889119
 
 CHANNEL_USERNAME = "@SunnahNikoh"
 CHANNEL_LINK = "https://t.me/SunnahNikoh"
-CARD_NUMBER = "8600 0000 0000 0000"
+CARD_NUMBER = "9860 1666 5316 4953
+A.N."
 DATA_FILE = "anketalar.json"
 
 logging.basicConfig(
